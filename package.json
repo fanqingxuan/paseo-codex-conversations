@@ -1,0 +1,48 @@
+{
+  "name": "paseo-codex-conversations",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint index.client.tsx index.server.ts client server shared",
+    "typecheck": "tsgo --noEmit",
+    "test": "node --experimental-strip-types --test client/model.test.mjs"
+  },
+  "devDependencies": {
+    "oxlint": "1.61.0",
+    "@getpaseo/plugin": "0.17.4",
+    "@types/react": "~19.2.0",
+    "@types/node": "~22.19.0",
+    "@typescript/native-preview": "7.0.0-dev.20260423.1",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "zod": "4.4.3",
+    "@getpaseo/client": "0.17.4"
+  },
+  "description": "A project and conversation sidebar with pinned chats, sections, and conversation context menus.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fanqingxuan/paseo-codex-conversations.git"
+  },
+  "homepage": "https://github.com/fanqingxuan/paseo-codex-conversations#readme",
+  "bugs": {
+    "url": "https://github.com/fanqingxuan/paseo-codex-conversations/issues"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "files": [
+    "paseo-plugin.json",
+    "index.client.tsx",
+    "index.server.ts",
+    "client/",
+    "server/",
+    "shared/",
+    "assets/",
+    "README.md",
+    "OVERVIEW.md",
+    "OVERVIEW.*.md",
+    "LICENSE"
+  ],
+  "license": "MIT"
+}

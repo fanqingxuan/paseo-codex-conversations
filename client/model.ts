@@ -1,0 +1,100 @@
+import type { PluginAgentSnapshot } from "@getpaseo/plugin";
+
+export const INITIAL_CONVERSATIONS = 5;
+
+export function conversationLink(reference: { hostId: string; id: string }) {
+  return `paseo://h/${encodeURIComponent(reference.hostId)}/agent/${encodeURIComponent(reference.id)}`;
+}
+
+export function orderedProjects<T extends { key: string }>(
+  projects: readonly T[],
+  order: readonly string[],
+) {
+  const priority = new Map(order.map((key, index) => [key, index]));
+  return [...projects].sort(
+    (left, right) =>
+      (priority.get(left.key) ?? order.length) - (priority.get(right.key) ?? order.length),
+  );
+}
+
+export function moveProject(
+  order: readonly string[],
+  keys: readonly string[],
+  moving: string,
+  target: string,
+) {
+  if (moving === target || !keys.includes(moving) || !keys.includes(target)) return [...order];
+  const next = Array.from(new Set([...order, ...keys])).filter((key) => key !== moving);
+  next.splice(next.indexOf(target), 0, moving);
+  return next;
+}
+
+export function toggleKey(keys: readonly string[], key: string) {
+  return keys.includes(key) ? keys.filter((item) => item !== key) : [...keys, key];
+}
+
+export function setAlias(names: Record<string, string>, key: string, value: string) {
+  const result = { ...names };
+  const name = value.trim();
+  if (name) result[key] = name;
+  else delete result[key];
+  return result;
+}
+
+export function conversationIndicator(
+  agent: Pick<
+    PluginAgentSnapshot,
+    "status" | "attentionReason" | "requiresAttention" | "backgroundWork"
+  >,
+  selected: boolean,
+) {
+  if (agent.status === "error" || agent.attentionReason === "error") return "error";
+  if (agent.attentionReason === "permission" || agent.status === "initializing") return "waiting";
+  if (agent.status === "running" || agent.backgroundWork.count > 0) return "running";
+  if (agent.requiresAttention && !selected) return "unread";
+  return "none";
+}
+
+export function canArchive(
+  agent: Pick<PluginAgentSnapshot, "status" | "attentionReason" | "backgroundWork">,
+) {
+  return (
+    agent.status !== "running" &&
+    agent.status !== "initializing" &&
+    agent.attentionReason !== "permission" &&
+    agent.backgroundWork.count === 0
+  );
+}
+
+export function menuPosition(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  menuHeight: number,
+) {
+  return {
+    left: Math.max(8, Math.min(x - 8, width - 190)),
+    top: Math.max(8, Math.min(y + 14, height - menuHeight - 8)),
+  };
+}
+
+export function isMainConversation(
+  agent: Pick<PluginAgentSnapshot, "background" | "parentAgent" | "parentAgentId">,
+) {
+  return !agent.background && !agent.parentAgent && !agent.parentAgentId;
+}
+
+export function compactTime(timestamp: string, now: number) {
+  const at = Date.parse(timestamp);
+  if (!Number.isFinite(at)) return "";
+  const minutes = Math.max(0, Math.floor((now - at) / 60_000));
+  if (minutes < 1) return "刚刚";
+  if (minutes < 60) return `${minutes}分`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}小时`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}天`;
+  const date = new Date(at);
+  return `${date.getMonth() + 1}/${date.getDate()}`;
+}

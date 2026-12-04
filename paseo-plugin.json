@@ -1,0 +1,18 @@
+{
+  "id": "codex-conversations",
+  "name": "Codex-style conversations",
+  "description": "A project and conversation sidebar with pinned chats, sections, and conversation context menus.",
+  "translations": {
+    "zh-CN": {
+      "name": "Codex 风格会话侧栏",
+      "description": "按项目组织会话，支持置顶、分区和会话右键菜单。"
+    }
+  },
+  "media": [
+    "assets/sidebar.jpg",
+    "assets/copy-menu.jpg"
+  ],
+  "requirements": {
+    "paseo": ">=0.17.4"
+  }
+}
