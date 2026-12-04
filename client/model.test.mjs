@@ -11,6 +11,38 @@ import { openDirectory } from "../server/open-directory.ts";
 import { orderedProjects, moveProject } from "./model.ts";
 import { conversationLink } from "./model.ts";
 import { conversationMarkdown } from "./copy.ts";
+import { en, zhCN, localizeError } from "../shared/translations.ts";
+
+test("both interface languages cover the same messages and interpolation values", () => {
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(zhCN).sort());
+  const placeholders = (text) => [...text.matchAll(/{{(\w+)}}/g)].map((match) => match[1]).sort();
+  for (const key of Object.keys(en))
+    assert.deepEqual(placeholders(en[key]), placeholders(zhCN[key]), key);
+  assert.equal(en.copyDirectory, "Copy working directory");
+  assert.equal(zhCN.copyDirectory, "复制工作目录");
+  assert.equal(
+    localizeError(new Error("RPC failed: SIDEBAR_PROJECT_MISSING"), "zh-CN"),
+    zhCN.errorProjectMissing,
+  );
+  assert.equal(localizeError(new Error("SIDEBAR_PROJECT_MISSING"), "en"), en.errorProjectMissing);
+  assert.equal(localizeError(new Error("SIDEBAR_HISTORY_CHANGED"), "fr"), en.errorHistoryChanged);
+  assert.equal(localizeError(new Error("Original host error"), "zh-CN"), "Original host error");
+});
+
+test("Markdown copy localizes role headings without translating conversation content", async () => {
+  const result = await conversationMarkdown(
+    "Original title",
+    {
+      refetch: async () => ({
+        epoch: "e",
+        hasOlder: false,
+        entries: [{ seqStart: 1, item: { type: "user_message", text: "Original content" } }],
+      }),
+    },
+    { user: zhCN.roleUser, assistant: zhCN.roleAssistant },
+  );
+  assert.equal(result, "# Original title\n\n## 用户\n\nOriginal content\n");
+});
 
 test("Markdown copy exports older pages in order and preserves message Markdown", async () => {
   const entry = (seqStart, type, text) => ({ seqStart, seqEnd: seqStart, item: { type, text } });
@@ -155,6 +187,7 @@ test("right-hand status icons distinguish unread, waiting, running and errors", 
 test("menus stay inside the window at the right and bottom edges", () => {
   assert.deepEqual(menuPosition(500, 600, 600, 650, 250), { left: 410, top: 392 });
   assert.deepEqual(menuPosition(2, 2, 600, 650, 250), { left: 8, top: 16 });
+  assert.deepEqual(menuPosition(500, 600, 600, 650, 250, 238), { left: 354, top: 392 });
 });
 
 test("bulk archive rechecks live state and reports partial failures", async () => {
@@ -199,11 +232,11 @@ test("opening a directory rejects other hosts and unknown projects", async () =>
   };
   await assert.rejects(
     openDirectory({ hostId: "remote", projectId: "project" }, context),
-    /项目所在主机/,
+    /SIDEBAR_WRONG_HOST/,
   );
   await assert.rejects(
     openDirectory({ hostId: "local", projectId: "missing" }, context),
-    /项目已不存在/,
+    /SIDEBAR_PROJECT_MISSING/,
   );
 });
 

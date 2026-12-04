@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
+import { useLocale } from "./i18n";
 import { menuPosition } from "./model";
 import {
   focusFirst,
@@ -153,6 +154,8 @@ export function PopupMenu({
   close: () => void;
 }) {
   const dimensions = useWindowDimensions();
+  const { locale } = useLocale();
+  const menuWidth = locale.toLowerCase().startsWith("zh") ? 182 : 238;
   const [submenu, setSubmenu] = useState<number | null>(null);
   useEffect(() => {
     if (menu) return restoreFocusOnClose();
@@ -166,9 +169,11 @@ export function PopupMenu({
     dimensions.width,
     dimensions.height,
     height,
+    menuWidth,
   );
   const child = submenu === null ? null : menu.items[submenu]?.children;
-  const childWidth = submenu === null ? 182 : (menu.items[submenu]?.childrenWidth ?? 182);
+  const childWidth =
+    submenu === null ? menuWidth : (menu.items[submenu]?.childrenWidth ?? menuWidth);
   const childHeight = child
     ? child.reduce((total, item) => total + 30 + (item.separator ? 9 : 0), 12)
     : 0;
@@ -191,6 +196,7 @@ export function PopupMenu({
         theme={theme}
         close={close}
         style={position}
+        width={menuWidth}
         submenu={submenu}
         onSubmenu={setSubmenu}
       />
@@ -203,8 +209,8 @@ export function PopupMenu({
           width={childWidth}
           style={{
             left:
-              position.left + 188 + childWidth < dimensions.width - 8
-                ? position.left + 188
+              position.left + menuWidth + 6 + childWidth < dimensions.width - 8
+                ? position.left + menuWidth + 6
                 : Math.max(8, position.left - childWidth - 6),
             top: Math.max(
               8,

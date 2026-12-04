@@ -1,6 +1,6 @@
 # Codex-style conversations for Paseo
 
-A project and conversation sidebar for Paseo, inspired by the organization and context menus of Codex. This is an independent community plugin, with Simplified Chinese interface labels.
+A project and conversation sidebar for Paseo, inspired by the organization and context menus of Codex. This is an independent community plugin. Its interface follows Paseo's language setting, with English and Simplified Chinese translations.
 
 ![Sidebar with sample conversations](assets/sidebar.jpg)
 
@@ -14,9 +14,11 @@ Install directly from GitHub:
 paseo plugin add git:fanqingxuan/paseo-codex-conversations
 ```
 
-After enabling it, select **会话侧栏（Codex 风格）** under Paseo's sidebar settings. Hiding and restoring projects is available under the plugin's **侧栏布局** settings.
+After enabling it, select **Conversations (Codex style)** / **会话侧栏（Codex 风格）** under Paseo's sidebar settings. Hiding and restoring projects is available under the plugin's **Sidebar layout** / **侧栏布局** settings.
 
 ## Features
+
+The interface updates when you change Paseo's language. Other languages fall back to English. Conversation titles, project names, and custom aliases remain as entered. Open menus and dialogs close during a language change so their text cannot remain in the previous language.
 
 - Conversations directly under projects; projects can be collapsed or expanded.
 - Pinned conversations, custom sidebar sections, project ordering, and a five-conversation preview per project.

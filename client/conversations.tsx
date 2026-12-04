@@ -1,3 +1,5 @@
+import { localizeError } from "../shared/translations";
+import { useLocale } from "./i18n";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View, type GestureResponderEvent } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/ui";
@@ -36,6 +38,7 @@ export function Conversations(view: PluginSidebarViewProps) {
 }
 
 function ProjectList() {
+  const { t } = useLocale();
   const { values, view, perform, save } = useSidebar();
   const projects = useProjects({ orderBy: "displayName" });
   const pinned = useAgents({
@@ -71,7 +74,7 @@ function ProjectList() {
         <View style={{ marginBottom: 16 }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={pinnedCollapsed ? "展开置顶" : "折叠置顶"}
+            accessibilityLabel={pinnedCollapsed ? t("expandPinned") : t("collapsePinned")}
             aria-expanded={!pinnedCollapsed}
             onPress={() =>
               perform(() => save({ ...values, collapsed: toggleKey(values.collapsed, "pinned") }))
@@ -84,7 +87,9 @@ function ProjectList() {
               paddingLeft: 8,
             }}
           >
-            <Text style={{ color: view.theme.colors.foregroundMuted, fontSize: 14 }}>置顶</Text>
+            <Text style={{ color: view.theme.colors.foregroundMuted, fontSize: 14 }}>
+              {t("pinned")}
+            </Text>
             <Icon
               name={pinnedCollapsed ? "ChevronRight" : "ChevronDown"}
               size={12}
@@ -100,7 +105,7 @@ function ProjectList() {
       ) : null}
       {unassigned.length ? (
         <View style={{ marginBottom: 12 }}>
-          <Message theme={view.theme}>会话</Message>
+          <Message theme={view.theme}>{t("conversations")}</Message>
           {unassigned.map((reference) => (
             <ConversationRow key={reference.key} reference={reference} indent={false} />
           ))}
@@ -117,7 +122,7 @@ function ProjectList() {
           fontWeight: "500",
         }}
       >
-        项目
+        {t("projects")}
       </Text>
       {pinnedProjects.map((reference) => (
         <Project key={reference.key} reference={reference} />
@@ -133,9 +138,7 @@ function ProjectList() {
         />
       ))}
       {!visible.length ? (
-        <Message theme={view.theme}>
-          {projects.length ? "项目已隐藏，可在插件设置中恢复。" : "添加项目后，会话会显示在这里。"}
-        </Message>
+        <Message theme={view.theme}>{projects.length ? t("allHidden") : t("noProjects")}</Message>
       ) : null}
     </ScrollView>
   );
@@ -148,6 +151,7 @@ function Section({
   section: { id: string; name: string };
   projects: ProjectRef[];
 }) {
+  const { t } = useLocale();
   const { values, view, perform, save } = useSidebar();
   const agents = useAgents({
     where: (agent) =>
@@ -162,7 +166,9 @@ function Section({
     <View style={{ marginTop: 14 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${collapsed ? "展开" : "折叠"}分区 ${section.name}`}
+        accessibilityLabel={t(collapsed ? "expandSection" : "collapseSection", {
+          name: section.name,
+        })}
         aria-expanded={!collapsed}
         onPress={() =>
           perform(() =>
@@ -201,6 +207,7 @@ function Section({
 }
 
 function Project({ reference }: { reference: ProjectRef }) {
+  const { t, locale } = useLocale();
   const {
     view,
     values,
@@ -256,16 +263,16 @@ function Project({ reference }: { reference: ProjectRef }) {
     });
   const createSection = () =>
     showDialog({
-      title: "新建分区",
-      description: "为项目创建一个侧栏分区。",
+      title: t("newSection"),
+      description: t("newProjectSection"),
       input: "",
-      placeholder: "分区名称",
+      placeholder: t("sectionName"),
       submit: async (input) => {
         const name = input.trim();
-        if (!name) throw new Error("请输入分区名称。");
-        if (name.length > 40) throw new Error("分区名称最多 40 个字符。");
+        if (!name) throw new Error(t("sectionRequired"));
+        if (name.length > 40) throw new Error(t("sectionTooLong"));
         if (values.sections.some((section) => section.name === name))
-          throw new Error("这个分区已经存在。");
+          throw new Error(t("sectionExists"));
         const id = `section-${Date.now().toString(36)}`;
         await save({
           ...values,
@@ -276,21 +283,25 @@ function Project({ reference }: { reference: ProjectRef }) {
     });
   const archive = () =>
     showDialog({
-      title: "归档聊天",
-      description: `将归档“${title}”下 ${archivable.length} 个已结束的会话。运行中、等待确认及有后台任务的会话会保留。`,
-      confirmLabel: "归档聊天",
+      title: t("archiveChats"),
+      description: t("archiveProjectConfirm", { title, count: archivable.length }),
+      confirmLabel: t("archiveChats"),
       submit: async () => {
         const result = await archiveConversations(archivable, (agent) => paseo.agents.ref(agent));
         if (result.failed.length)
           throw new Error(
-            `已归档 ${result.archived} 个，${result.failed.length} 个失败：${result.failed[0].message}。可重试。`,
+            t("archiveFailed", {
+              archived: result.archived,
+              failed: result.failed.length,
+              message: localizeError(result.failed[0].message, locale),
+            }),
           );
       },
     });
   const menuItems: MenuItem[] = [
     {
       id: "pin",
-      label: pinned ? "取消置顶" : "置顶",
+      label: pinned ? t("unpin") : t("pin"),
       icon: pinned ? "PinOff" : "Pin",
       action: () =>
         perform(() =>
@@ -299,12 +310,12 @@ function Project({ reference }: { reference: ProjectRef }) {
     },
     {
       id: "edit",
-      label: "编辑",
+      label: t("edit"),
       icon: "Settings",
       action: () =>
         showDialog({
-          title: "编辑项目",
-          description: "自定义项目在侧栏中的显示名称。清空后恢复原名称。",
+          title: t("editProject"),
+          description: t("projectAlias"),
           input: values.projectNames[reference.key] || project.displayName,
           submit: (input) =>
             save({ ...values, projectNames: setAlias(values.projectNames, reference.key, input) }),
@@ -312,13 +323,13 @@ function Project({ reference }: { reference: ProjectRef }) {
     },
     {
       id: "section",
-      label: "分区",
+      label: t("section"),
       icon: "List",
       separator: true,
       children: [
         {
           id: "none",
-          label: "无分区",
+          label: t("noSection"),
           icon: "Layers",
           checked: !values.projectSections[reference.key],
           action: () => assignSection(null),
@@ -330,12 +341,18 @@ function Project({ reference }: { reference: ProjectRef }) {
           checked: values.projectSections[reference.key] === section.id,
           action: () => assignSection(section.id),
         })),
-        { id: "new", label: "新建分区…", icon: "Plus", separator: true, action: createSection },
+        {
+          id: "new",
+          label: t("newSectionMenu"),
+          icon: "Plus",
+          separator: true,
+          action: createSection,
+        },
       ],
     },
     {
       id: "explorer",
-      label: "在资源管理器中打开",
+      label: t("openDirectory"),
       icon: "FolderOpen",
       action: () =>
         perform(async () => {
@@ -344,7 +361,7 @@ function Project({ reference }: { reference: ProjectRef }) {
     },
     {
       id: "archive",
-      label: "归档聊天",
+      label: t("archiveChats"),
       icon: "Archive",
       separator: true,
       disabled: !archivable.length,
@@ -352,14 +369,14 @@ function Project({ reference }: { reference: ProjectRef }) {
     },
     {
       id: "remove",
-      label: "移除项目",
+      label: t("removeProject"),
       icon: "X",
       separator: true,
       action: () =>
         showDialog({
-          title: "移除项目",
-          description: `从侧栏隐藏“${title}”，保留项目文件和会话。可以在插件设置中恢复。`,
-          confirmLabel: "移除项目",
+          title: t("removeProject"),
+          description: t("removeProjectConfirm", { title }),
+          confirmLabel: t("removeProject"),
           submit: () =>
             save({ ...values, hiddenProjects: [...values.hiddenProjects, reference.key] }),
         }),
@@ -418,7 +435,7 @@ function Project({ reference }: { reference: ProjectRef }) {
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${collapsed ? "展开" : "折叠"}项目 ${title}`}
+          accessibilityLabel={t(collapsed ? "expandProject" : "collapseProject", { name: title })}
           accessibilityState={{ expanded: !collapsed }}
           aria-expanded={!collapsed}
           disabled={saving}
@@ -461,14 +478,14 @@ function Project({ reference }: { reference: ProjectRef }) {
         >
           <IconButton
             icon="Ellipsis"
-            label="更多操作"
+            label={t("more")}
             onPress={openMenuFromPress}
             color={view.theme.colors.foregroundMuted}
             disabled={saving}
           />
           <IconButton
             icon="SquarePen"
-            label="新聊天"
+            label={t("newChat")}
             onPress={openNew}
             color={view.theme.colors.foregroundMuted}
           />
@@ -482,7 +499,7 @@ function Project({ reference }: { reference: ProjectRef }) {
           {agents.length > INITIAL_CONVERSATIONS ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={expanded ? "收起显示" : "展开显示"}
+              accessibilityLabel={expanded ? t("showLess") : t("showMore")}
               disabled={saving}
               onPress={() =>
                 perform(() =>
@@ -492,7 +509,7 @@ function Project({ reference }: { reference: ProjectRef }) {
               style={{ minHeight: 31, paddingLeft: 32, justifyContent: "center" }}
             >
               <Text style={{ fontSize: 14, color: view.theme.colors.foregroundMuted }}>
-                {expanded ? "收起显示" : "展开显示"}
+                {expanded ? t("showLess") : t("showMore")}
               </Text>
             </Pressable>
           ) : null}
@@ -503,6 +520,7 @@ function Project({ reference }: { reference: ProjectRef }) {
 }
 
 function ConversationRow({ reference, indent = true }: { reference: AgentRef; indent?: boolean }) {
+  const { t } = useLocale();
   const { view, menuOwner, showMenu } = useSidebar();
   const agent = useAgent(reference);
   const actions = useConversationMenu(reference, agent);
@@ -571,13 +589,13 @@ function ConversationRow({ reference, indent = true }: { reference: AgentRef; in
           <>
             <IconButton
               icon="Pin"
-              label={actions.pinned ? "取消置顶" : "置顶"}
+              label={actions.pinned ? t("unpin") : t("pin")}
               onPress={actions.pin}
               color={view.theme.colors.foregroundMuted}
             />
             <IconButton
               icon="Archive"
-              label="归档"
+              label={t("archive")}
               onPress={actions.archive}
               color={view.theme.colors.foregroundMuted}
               disabled={!actions.canArchive}

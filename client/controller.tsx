@@ -1,3 +1,5 @@
+import { localizeError } from "../shared/translations";
+import { useLocale } from "./i18n";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Modal, TextInput, useToast } from "@getpaseo/plugin/client/ui";
@@ -50,6 +52,7 @@ export function SidebarProvider({
   view: PluginSidebarViewProps;
   children: ReactNode;
 }) {
+  const { t, locale } = useLocale();
   const settings = useSettings(preferences);
   const paseo = usePaseo();
   const openDirectory = useRpc(openProjectDirectory);
@@ -65,37 +68,42 @@ export function SidebarProvider({
     setDialog(next);
   };
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    dismissTooltips();
+    setMenu(null);
+    setDialog(null);
+    setError(null);
+  }, [locale]);
   const save = useCallback(
     async (values: LayoutValues) => {
-      if (settings.status !== "ready" || settings.saving)
-        throw new Error("正在保存侧栏布局，请稍后重试。");
-      if (!(await settings.save(values, settings.revision)))
-        throw new Error("侧栏布局保存失败，请重试。");
+      if (settings.status !== "ready" || settings.saving) throw new Error(t("errorSaving"));
+      if (!(await settings.save(values, settings.revision))) throw new Error(t("errorSaveFailed"));
     },
-    [settings],
+    [settings, t],
   );
   const perform = useCallback(
     (action: () => Promise<void>) => {
       setError(null);
       void action().catch((problem: unknown) => {
-        const message = problem instanceof Error ? problem.message : String(problem);
+        const message = localizeError(problem, locale);
         setError(message);
         toast.error(message);
       });
     },
-    [toast],
+    [toast, locale],
   );
-  if (settings.status === "loading") return <Message theme={view.theme}>正在加载会话…</Message>;
+  if (settings.status === "loading")
+    return <Message theme={view.theme}>{t("loadingConversations")}</Message>;
   if (settings.status !== "ready")
     return (
       <View>
         <Message theme={view.theme}>{settings.error}</Message>
         <Pressable accessibilityRole="button" onPress={settings.reload}>
-          <Message theme={view.theme}>重新加载</Message>
+          <Message theme={view.theme}>{t("reload")}</Message>
         </Pressable>
         {settings.status === "invalid" ? (
           <Pressable accessibilityRole="button" onPress={settings.reset}>
-            <Message theme={view.theme}>重置侧栏布局</Message>
+            <Message theme={view.theme}>{t("resetLayout")}</Message>
           </Pressable>
         ) : null}
       </View>
@@ -138,6 +146,7 @@ function DialogView({
   close: () => void;
   view: PluginSidebarViewProps;
 }) {
+  const { t, locale } = useLocale();
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,7 +162,7 @@ function DialogView({
       await dialog.submit(draft);
       close();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : String(problem));
+      setError(localizeError(problem, locale));
     } finally {
       setPending(false);
     }
@@ -200,9 +209,9 @@ function DialogView({
           </Text>
         ) : null}
         <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
-          <DialogButton label="取消" onPress={close} disabled={pending} view={view} />
+          <DialogButton label={t("cancel")} onPress={close} disabled={pending} view={view} />
           <DialogButton
-            label={pending ? "处理中…" : dialog?.confirmLabel || "保存"}
+            label={pending ? t("processing") : dialog?.confirmLabel || t("save")}
             onPress={() => {
               void submit();
             }}

@@ -1,6 +1,6 @@
-Organize Paseo conversations directly under projects, with pinned chats, custom sections, recent activity ordering, and context menus inspired by Codex. This is an independent community plugin. The interface labels in this release are in Simplified Chinese.
+Organize Paseo conversations directly under projects, with pinned chats, custom sections, recent activity ordering, and context menus inspired by Codex. This is an independent community plugin. The interface follows Paseo's language setting and supports English and Simplified Chinese. Other languages fall back to English; conversation titles and custom names retain their original text.
 
-After enabling the plugin, select **会话侧栏（Codex 风格）** in Paseo's sidebar settings. It requires Paseo 0.17.4 or later. The desktop/web interface has been tested on Windows; native mobile behavior and macOS/Linux folder opening have not been verified.
+After enabling the plugin, select **Conversations (Codex style)** / **会话侧栏（Codex 风格）** in Paseo's sidebar settings. It requires Paseo 0.17.4 or later. The desktop/web interface has been tested on Windows; native mobile behavior and macOS/Linux folder opening have not been verified.
 
 Pin chats, collapse projects, show more conversations, mark chats unread, and organize the sidebar with project aliases and sections. Context menus can copy a deep link, copy user and assistant messages as Markdown, copy the conversation's actual working directory, and archive eligible conversations. Project menus can archive finished chats, hide a project, or open its directory on the daemon host. Hidden projects can be restored in the plugin's sidebar layout settings.
 

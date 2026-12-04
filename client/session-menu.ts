@@ -1,3 +1,4 @@
+import { useLocale } from "./i18n";
 import { useProjects, useWorkspaces, type AgentRef } from "@getpaseo/plugin/client";
 import { copyText, useToast } from "@getpaseo/plugin/client/ui";
 import type { PluginAgentSnapshot } from "@getpaseo/plugin";
@@ -8,6 +9,7 @@ import { canArchive, conversationLink, setAlias, toggleKey } from "./model";
 import { conversationMarkdown } from "./copy";
 
 export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnapshot | null) {
+  const { t, locale } = useLocale();
   const { values, view, save, perform, showDialog, paseo } = useSidebar();
   const toast = useToast();
   const projects = useProjects({
@@ -15,7 +17,7 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
     groupBy: (project) => ({ key: project.ref.key, title: project.displayName }),
   });
   const workspaces = useWorkspaces({ groupBy: (workspace) => workspace.project.key });
-  const title = values.agentNames[reference.key] || agent?.title || "未命名会话";
+  const title = values.agentNames[reference.key] || agent?.title || t("untitledConversation");
   const pinned = values.pinnedAgents.includes(reference.key);
   const unread = values.unreadAgents.includes(reference.key);
   const originalProject = workspaces.find((group) =>
@@ -27,7 +29,7 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
   const copy = (text: string | (() => Promise<string>)) =>
     perform(async () => {
       await copyText(typeof text === "string" ? text : await text());
-      toast.show("已复制");
+      toast.show(t("copied"));
     });
   const assignProject = (project: string) =>
     perform(async () => {
@@ -48,34 +50,34 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
     });
   const rename = () =>
     showDialog({
-      title: "重命名会话",
-      description: "自定义会话在侧栏中的显示名称。清空后恢复原名称。",
+      title: t("renameConversation"),
+      description: t("conversationAlias"),
       input: title,
       submit: (input) =>
         save({ ...values, agentNames: setAlias(values.agentNames, reference.key, input) }),
     });
   const archive = () =>
     showDialog({
-      title: "归档聊天",
-      description: `归档“${title}”？可以从历史记录中再次查看。`,
-      confirmLabel: "归档",
+      title: t("archiveChats"),
+      description: t("archiveConversationConfirm", { title }),
+      confirmLabel: t("archive"),
       submit: async () => {
         const result = await archiveConversations([reference], (item) => paseo.agents.ref(item));
         if (result.failed.length) throw new Error(result.failed[0].message);
-        if (result.skipped) throw new Error("会话正在运行或等待确认，暂时不能归档。");
+        if (result.skipped) throw new Error(t("errorArchiveBusy"));
       },
     });
   const createSection = () =>
     showDialog({
-      title: "新建分区",
-      description: "为会话创建一个侧栏分区。",
+      title: t("newSection"),
+      description: t("newConversationSection"),
       input: "",
-      placeholder: "分区名称",
+      placeholder: t("sectionName"),
       submit: async (input) => {
         const name = input.trim();
-        if (!name || name.length > 40) throw new Error("请输入 1–40 个字符的分区名称。");
+        if (!name || name.length > 40) throw new Error(t("sectionLength"));
         if (values.sections.some((section) => section.name === name))
-          throw new Error("这个分区已经存在。");
+          throw new Error(t("sectionExists"));
         const id = `section-${Date.now().toString(36)}`;
         await save({
           ...values,
@@ -85,17 +87,17 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
       },
     });
   const items: MenuItem[] = [
-    { id: "rename", label: "重命名", icon: "Pencil", shortcut: "R", action: rename },
+    { id: "rename", label: t("rename"), icon: "Pencil", shortcut: "R", action: rename },
     {
       id: "pin",
-      label: pinned ? "取消置顶" : "置顶",
+      label: pinned ? t("unpin") : t("pin"),
       icon: pinned ? "PinOff" : "Pin",
       shortcut: "P",
       action: pin,
     },
     {
       id: "unread",
-      label: unread ? "标记为已读" : "标记为未读",
+      label: unread ? t("markRead") : t("markUnread"),
       icon: unread ? "EyeOff" : "Eye",
       shortcut: "U",
       action: () =>
@@ -105,19 +107,19 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
     },
     {
       id: "project",
-      label: "项目",
+      label: t("project"),
       icon: "FolderOutput",
       children: [
         ...projects.map((group) => ({
           id: group.key,
-          label: values.projectNames[group.key] || group.title || "未命名项目",
+          label: values.projectNames[group.key] || group.title || t("untitledProject"),
           icon: "FolderClosed",
           checked: currentProject === group.key,
           action: () => assignProject(group.key),
         })),
         {
           id: "none",
-          label: "无项目",
+          label: t("noProject"),
           icon: "FolderMinus",
           checked: currentProject === "",
           separator: true,
@@ -127,12 +129,12 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
     },
     {
       id: "section",
-      label: "分区",
+      label: t("section"),
       icon: "List",
       children: [
         {
           id: "none",
-          label: "无分区",
+          label: t("noSection"),
           icon: "Layers",
           checked: !values.agentSections[reference.key],
           action: () => assignSection(null),
@@ -144,60 +146,70 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
           checked: values.agentSections[reference.key] === section.id,
           action: () => assignSection(section.id),
         })),
-        { id: "new", label: "新建分区…", icon: "Plus", separator: true, action: createSection },
+        {
+          id: "new",
+          label: t("newSectionMenu"),
+          icon: "Plus",
+          separator: true,
+          action: createSection,
+        },
       ],
     },
     {
       id: "fork",
-      label: "创建聊天分支",
+      label: t("fork"),
       icon: "GitFork",
       separator: true,
       disabled: true,
-      disabledReason: "Paseo 0.17.4 的公开插件接口尚未提供原生聊天分支入口。",
-      children: [{ id: "fork-current", label: "在当前项目中", disabled: true }],
+      disabledReason: t("forkUnavailable"),
+      children: [{ id: "fork-current", label: t("currentProject"), disabled: true }],
     },
     {
       id: "share",
-      label: "分享",
+      label: t("share"),
       icon: "Upload",
       separator: true,
       action: () =>
         showDialog({
-          title: "分享会话",
-          description:
-            "复制会话链接。接收者需要安装 Paseo 并已连接同一台主机；此操作不会公开会话内容。",
+          title: t("shareConversation"),
+          description: t("shareDescription"),
           input: conversationLink(reference),
-          confirmLabel: "复制链接",
+          confirmLabel: t("copyLink"),
           submit: async (value) => {
             await copyText(value);
-            toast.show("会话链接已复制");
+            toast.show(t("linkCopied"));
           },
         }),
     },
     {
       id: "copy",
-      label: "复制",
+      label: t("copy"),
       icon: "Copy",
-      childrenWidth: 198,
+      childrenWidth: locale.toLowerCase().startsWith("zh") ? 198 : 242,
       children: [
         {
           id: "copy-link",
-          label: "复制深度链接",
+          label: t("copyDeepLink"),
           icon: "Copy",
           shortcut: "L",
           action: () => copy(conversationLink(reference)),
         },
         {
           id: "copy-markdown",
-          label: "复制为 Markdown",
+          label: t("copyMarkdown"),
           icon: "Copy",
           shortcut: "M",
           action: () =>
-            copy(() => conversationMarkdown(title, paseo.agents.ref(reference).timeline)),
+            copy(() =>
+              conversationMarkdown(title, paseo.agents.ref(reference).timeline, {
+                user: t("roleUser"),
+                assistant: t("roleAssistant"),
+              }),
+            ),
         },
         {
           id: "copy-directory",
-          label: "复制工作目录",
+          label: t("copyDirectory"),
           icon: "Copy",
           shortcut: "D",
           action: () =>
@@ -205,7 +217,7 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
               const handle = paseo.agents.ref(reference);
               await handle.refresh();
               const directory = handle.current()?.cwd || agent?.cwd;
-              if (!directory) throw new Error("暂时无法读取会话的工作目录，请刷新后重试。");
+              if (!directory) throw new Error(t("errorCwd"));
               return directory;
             }),
         },
@@ -213,16 +225,16 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
     },
     {
       id: "window",
-      label: "在新窗口中打开",
+      label: t("newWindow"),
       icon: "AppWindow",
       shortcut: "W",
       separator: true,
       disabled: true,
-      disabledReason: "Paseo 0.17.4 的公开插件接口尚未提供在新窗口打开指定会话的入口。",
+      disabledReason: t("newWindowUnavailable"),
     },
     {
       id: "archive",
-      label: "归档",
+      label: t("archive"),
       icon: "Archive",
       shortcut: "A",
       separator: true,

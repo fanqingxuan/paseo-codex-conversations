@@ -21,7 +21,7 @@ export async function archiveConversations(
       const agent = handle(reference);
       await agent.refresh();
       const current = agent.current();
-      if (!current) throw new Error("会话已不可用");
+      if (!current) throw new Error("SIDEBAR_CONVERSATION_UNAVAILABLE");
       if (
         current.archivedAt ||
         current.status === "running" ||

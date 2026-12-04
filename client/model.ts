@@ -72,9 +72,10 @@ export function menuPosition(
   width: number,
   height: number,
   menuHeight: number,
+  menuWidth = 182,
 ) {
   return {
-    left: Math.max(8, Math.min(x - 8, width - 190)),
+    left: Math.max(8, Math.min(x - 8, width - menuWidth - 8)),
     top: Math.max(8, Math.min(y + 14, height - menuHeight - 8)),
   };
 }
