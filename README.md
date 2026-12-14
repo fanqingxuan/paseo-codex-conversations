@@ -21,6 +21,7 @@ After enabling it, select **Conversations (Codex style)** / **会话侧栏（Cod
 The interface updates when you change Paseo's language. Other languages fall back to English. Conversation titles, project names, and custom aliases remain as entered. Open menus and dialogs close during a language change so their text cannot remain in the previous language.
 
 - Conversations directly under projects; projects can be collapsed or expanded.
+- For a workspace with one visible top-level conversation, its real workspace name follows the conversation's sidebar title (including a custom alias). Paseo's existing workspace search therefore shows and searches the same name. No extra search entry is added. Workspaces with multiple visible conversations keep their existing names.
 - Pinned conversations, custom sidebar sections, project ordering, and a five-conversation preview per project.
 - Conversation context menus for aliases, pinning, unread flags, sidebar organization, copying, and archiving.
 - Copy deep link (**L**), copy as Markdown (**M**), and copy working directory (**D**) in the copy submenu.
@@ -30,7 +31,7 @@ The interface updates when you change Paseo's language. Other languages fall bac
 
 ## Behavior and limitations
 
-Aliases, pins, manual unread flags, project assignments, sections, and ordering are device-scoped sidebar settings. These changes affect this sidebar's presentation. They do not rename the real conversation or move its underlying workspace. Archiving uses the real Paseo operation; the plugin checks eligibility again immediately before archiving. Project archiving can partially succeed, and reports failures for retry.
+Aliases, pins, manual unread flags, project assignments, sections, and ordering are device-scoped sidebar settings. Conversation aliases also synchronize the real workspace name when the workspace has one visible top-level conversation; that workspace name is shared with other clients connected to the same host. This does not rename the underlying conversation or move files. Archiving uses the real Paseo operation; the plugin checks eligibility again immediately before archiving. Project archiving can partially succeed, and reports failures for retry.
 
 Markdown copying exports user and assistant message bodies, preserving their Markdown. It reads all available history pages and fails if the history is replaced or pagination becomes inconsistent. Reasoning and tool-internal records are excluded. Copy working directory reads the conversation's actual `cwd`, including worktree directories.
 
@@ -38,7 +39,7 @@ Links use Paseo's deep-link scheme and require access to the same host. The shar
 
 ## Data access and local commands
 
-The plugin reads project/workspace/conversation metadata through Paseo, reads history when Markdown export is requested, writes chosen text to the clipboard, and saves device-scoped layout settings. It adds no external API calls, downloads, or provider requests.
+The plugin reads project/workspace/conversation metadata through Paseo, synchronizes single-conversation workspace names using Paseo's workspace title API, reads history when Markdown export is requested, writes chosen text to the clipboard, and saves device-scoped layout settings. It adds no external API calls, downloads, or provider requests.
 
 Opening a folder checks that the project belongs to the handler's host, looks up the authoritative project directory, checks that it is a directory, and launches `explorer.exe`, `open`, or `xdg-open` without a shell. This happens on the daemon host, which must have an interactive desktop for a window to appear. No arbitrary directory path is accepted by the RPC. Project hiding does not delete files.
 

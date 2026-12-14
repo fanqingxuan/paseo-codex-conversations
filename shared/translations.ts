@@ -56,7 +56,7 @@ export const en = {
   rename: "Rename",
   renameConversation: "Rename conversation",
   conversationAlias:
-    "Customize this conversation's sidebar name. Clear it to restore the original name.",
+    "Customize this conversation's sidebar name. For a single-conversation workspace, its shared workspace name is also updated. Clear to use the original conversation title.",
   untitledConversation: "Untitled conversation",
   untitledProject: "Untitled project",
   copied: "Copied",
@@ -155,7 +155,7 @@ export const zhCN: { [Key in keyof typeof en]: string } = {
   showLess: "收起显示",
   rename: "重命名",
   renameConversation: "重命名会话",
-  conversationAlias: "自定义会话在侧栏中的显示名称。清空后恢复原名称。",
+  conversationAlias: "自定义会话名称。单会话工作区的共享名称也会同步更新。清空后使用原会话标题。",
   untitledConversation: "未命名会话",
   untitledProject: "未命名项目",
   copied: "已复制",

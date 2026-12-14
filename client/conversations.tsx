@@ -28,10 +28,12 @@ import {
 } from "./model";
 import { contextMenuProps, focusWithinProps, projectDragProps } from "./web";
 import { useConversationMenu } from "./session-menu";
+import { WorkspaceTitleSync } from "./workspace-title-sync";
 
 export function Conversations(view: PluginSidebarViewProps) {
   return (
     <SidebarProvider view={view}>
+      <WorkspaceTitleSync />
       <ProjectList />
     </SidebarProvider>
   );

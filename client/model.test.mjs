@@ -12,6 +12,19 @@ import { orderedProjects, moveProject } from "./model.ts";
 import { conversationLink } from "./model.ts";
 import { conversationMarkdown } from "./copy.ts";
 import { en, zhCN, localizeError } from "../shared/translations.ts";
+import { workspaceConversationTitle } from "./model.ts";
+
+test("native workspace search names follow the sidebar's single conversation title", () => {
+  const input = { conversationCount: 1, title: "nihao", workspaceTitle: "Acknowledge nihao greeting" };
+  assert.equal(workspaceConversationTitle(input), "nihao");
+  assert.equal(workspaceConversationTitle({ ...input, alias: "采购问题" }), "采购问题");
+  assert.equal(workspaceConversationTitle({ ...input, alias: "" }), "nihao");
+  assert.equal(workspaceConversationTitle({ ...input, workspaceTitle: "nihao" }), null);
+  assert.equal(workspaceConversationTitle({ ...input, title: null }), null);
+  assert.equal(workspaceConversationTitle({ ...input, title: "   " }), null);
+  assert.equal(workspaceConversationTitle({ ...input, conversationCount: 0 }), null);
+  assert.equal(workspaceConversationTitle({ ...input, conversationCount: 2 }), null);
+});
 
 test("both interface languages cover the same messages and interpolation values", () => {
   assert.deepEqual(Object.keys(en).sort(), Object.keys(zhCN).sort());

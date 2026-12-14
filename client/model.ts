@@ -2,6 +2,17 @@ import type { PluginAgentSnapshot } from "@getpaseo/plugin";
 
 export const INITIAL_CONVERSATIONS = 5;
 
+export function workspaceConversationTitle(input: {
+  conversationCount: number;
+  alias?: string;
+  title?: string | null;
+  workspaceTitle?: string | null;
+}) {
+  if (input.conversationCount !== 1) return null;
+  const title = (input.alias || input.title || "").trim();
+  return title && title !== input.workspaceTitle ? title : null;
+}
+
 export function conversationLink(reference: { hostId: string; id: string }) {
   return `paseo://h/${encodeURIComponent(reference.hostId)}/agent/${encodeURIComponent(reference.id)}`;
 }
