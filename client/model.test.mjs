@@ -4,7 +4,7 @@ import childProcess from "node:child_process";
 import { EventEmitter } from "node:events";
 import { syncBuiltinESMExports } from "node:module";
 import { fileURLToPath } from "node:url";
-import { compactTime, isMainConversation } from "./model.ts";
+import { compactTime, createConversationOrder, isMainConversation } from "./model.ts";
 import { canArchive, conversationIndicator, menuPosition, setAlias, toggleKey } from "./model.ts";
 import { archiveConversations } from "./archive.ts";
 import { openDirectory } from "../server/open-directory.ts";
@@ -13,6 +13,46 @@ import { conversationLink } from "./model.ts";
 import { conversationMarkdown } from "./copy.ts";
 import { en, zhCN, localizeError } from "../shared/translations.ts";
 import { workspaceConversationTitle } from "./model.ts";
+
+const time = (minute) => new Date(Date.UTC(2026, 11, 15, 9, minute)).toISOString();
+const conversation = (key, minute, workspace = key) => ({
+  ref: { key },
+  workspace: { key: workspace },
+  createdAt: time(minute),
+  status: "running",
+});
+
+test("interleaved replies leave running conversations in prompt order until the next prompt", () => {
+  const a = conversation("a", 1);
+  const b = conversation("b", 2);
+  const order = (lastB) => createConversationOrder([
+    { key: time(4), items: [a.workspace] },
+    { key: time(lastB), items: [b.workspace] },
+  ]);
+  const compare = order(3);
+  for (let minute = 5; minute < 15; minute++) {
+    const active = minute % 2 ? b : a;
+    active.lastActivityAt = active.updatedAt = time(minute);
+    assert.deepEqual([b, a].sort(compare), [a, b]);
+  }
+  b.status = "idle";
+  assert.deepEqual([b, a].sort(compare), [a, b]);
+  assert.deepEqual([a, b].sort(order(15)), [b, a]);
+});
+
+test("new conversations use creation time and shared prompt times have stable ties", () => {
+  const a = conversation("a", 1, "shared");
+  const b = conversation("b", 1, "shared");
+  const c = conversation("c", 2, "shared");
+  const d = conversation("d", 4);
+  const e = conversation("e", 5);
+  const compare = createConversationOrder([
+    { key: time(3), items: [a.workspace, d.workspace] },
+    { key: "", items: [e.workspace] },
+  ]);
+  assert.deepEqual([b, c, a, d, e].sort(compare), [e, d, c, a, b]);
+  assert.deepEqual([e, d, a, b, c].sort(compare), [e, d, c, a, b]);
+});
 
 test("native workspace search names follow the sidebar's single conversation title", () => {
   const input = { conversationCount: 1, title: "nihao", workspaceTitle: "Acknowledge nihao greeting" };

@@ -1,18 +1,28 @@
 import { localizeError } from "../shared/translations";
 import { useLocale } from "./i18n";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Pressable, Text, View } from "react-native";
 import { Modal, TextInput, useToast } from "@getpaseo/plugin/client/ui";
 import {
   usePaseo,
   useRpc,
   useSettings,
+  useWorkspaces,
   type PluginSidebarViewProps,
 } from "@getpaseo/plugin/client";
 import { preferences, type LayoutValues } from "../shared/preferences";
 import { openProjectDirectory } from "../shared/open-directory";
 import { Message, PopupMenu, type OpenMenu } from "./controls";
 import { dismissTooltips } from "./web";
+import { createConversationOrder } from "./model";
 
 export interface Dialog {
   title: string;
@@ -27,6 +37,7 @@ export interface Dialog {
 interface Controller {
   view: PluginSidebarViewProps;
   values: LayoutValues;
+  orderConversations: ReturnType<typeof createConversationOrder>;
   saving: boolean;
   menuOwner: string | undefined;
   save: (values: LayoutValues) => Promise<void>;
@@ -54,6 +65,8 @@ export function SidebarProvider({
 }) {
   const { t, locale } = useLocale();
   const settings = useSettings(preferences);
+  const promptGroups = useWorkspaces({ groupBy: (workspace) => workspace.lastPromptAt ?? "" });
+  const orderConversations = useMemo(() => createConversationOrder(promptGroups), [promptGroups]);
   const paseo = usePaseo();
   const openDirectory = useRpc(openProjectDirectory);
   const toast = useToast();
@@ -113,6 +126,7 @@ export function SidebarProvider({
       value={{
         view,
         values: settings.values,
+        orderConversations,
         saving: settings.saving,
         menuOwner: menu?.owner,
         save,

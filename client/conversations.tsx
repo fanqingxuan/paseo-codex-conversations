@@ -41,11 +41,11 @@ export function Conversations(view: PluginSidebarViewProps) {
 
 function ProjectList() {
   const { t } = useLocale();
-  const { values, view, perform, save } = useSidebar();
+  const { values, view, perform, save, orderConversations } = useSidebar();
   const projects = useProjects({ orderBy: "displayName" });
   const pinned = useAgents({
     where: (agent) => isMainConversation(agent) && values.pinnedAgents.includes(agent.ref.key),
-    orderBy: ["lastActivityAt", "desc"],
+    orderBy: orderConversations,
   });
   const unassigned = useAgents({
     where: (agent) =>
@@ -53,7 +53,7 @@ function ProjectList() {
       values.agentProjects[agent.ref.key] === "" &&
       !values.agentSections[agent.ref.key] &&
       !values.pinnedAgents.includes(agent.ref.key),
-    orderBy: ["lastActivityAt", "desc"],
+    orderBy: orderConversations,
   });
   const visible = orderedProjects(
     projects.filter((project) => !values.hiddenProjects.includes(project.key)),
@@ -154,13 +154,13 @@ function Section({
   projects: ProjectRef[];
 }) {
   const { t } = useLocale();
-  const { values, view, perform, save } = useSidebar();
+  const { values, view, perform, save, orderConversations } = useSidebar();
   const agents = useAgents({
     where: (agent) =>
       isMainConversation(agent) &&
       values.agentSections[agent.ref.key] === section.id &&
       !values.pinnedAgents.includes(agent.ref.key),
-    orderBy: ["lastActivityAt", "desc"],
+    orderBy: orderConversations,
   });
   if (!projects.length && !agents.length) return null;
   const collapsed = values.collapsed.includes(`section:${section.id}`);
@@ -221,6 +221,7 @@ function Project({ reference }: { reference: ProjectRef }) {
     showDialog,
     paseo,
     openDirectory,
+    orderConversations,
   } = useSidebar();
   const project = useProject(reference);
   const workspaces = useWorkspaces({
@@ -235,7 +236,7 @@ function Project({ reference }: { reference: ProjectRef }) {
         : keys.has(agent.workspace.key)) &&
       !values.agentSections[agent.ref.key] &&
       !values.pinnedAgents.includes(agent.ref.key),
-    orderBy: ["lastActivityAt", "desc"],
+    orderBy: orderConversations,
   });
   const archivable = useAgents({
     where: (agent) =>

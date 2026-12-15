@@ -1,6 +1,26 @@
 import type { PluginAgentSnapshot } from "@getpaseo/plugin";
+import type { Group, WorkspaceRef } from "@getpaseo/plugin/client";
 
 export const INITIAL_CONVERSATIONS = 5;
+
+// Agent activity changes on every streamed reply. Only a user prompt or a new
+// conversation should move a row, even when several agents run at once.
+export function createConversationOrder(promptGroups: readonly Group<WorkspaceRef>[]) {
+  const prompts = new Map<string, number>();
+  for (const group of promptGroups) {
+    const time = Date.parse(group.key);
+    if (!Number.isFinite(time)) continue;
+    for (const workspace of group.items) prompts.set(workspace.key, time);
+  }
+
+  return (a: PluginAgentSnapshot, b: PluginAgentSnapshot) => {
+    const createdA = Date.parse(a.createdAt) || 0;
+    const createdB = Date.parse(b.createdAt) || 0;
+    const timeA = Math.max(createdA, prompts.get(a.workspace.key) ?? 0);
+    const timeB = Math.max(createdB, prompts.get(b.workspace.key) ?? 0);
+    return timeB - timeA || createdB - createdA || a.ref.key.localeCompare(b.ref.key);
+  };
+}
 
 export function workspaceConversationTitle(input: {
   conversationCount: number;
