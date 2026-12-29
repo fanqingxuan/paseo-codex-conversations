@@ -16,7 +16,7 @@ export function useConversationMenu(reference: AgentRef, agent: PluginAgentSnaps
     orderBy: "displayName",
     groupBy: (project) => ({ key: project.ref.key, title: project.displayName }),
   });
-  const workspaces = useWorkspaces({ groupBy: (workspace) => workspace.project.key });
+  const workspaces = useWorkspaces({ groupBy: (workspace) => workspace.project?.key ?? "__no_project__" });
   const title = values.agentNames[reference.key] || agent?.title || t("untitledConversation");
   const pinned = values.pinnedAgents.includes(reference.key);
   const unread = values.unreadAgents.includes(reference.key);
