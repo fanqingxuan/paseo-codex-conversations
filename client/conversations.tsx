@@ -41,8 +41,16 @@ export function Conversations(view: PluginSidebarViewProps) {
 
 function ProjectList() {
   const { t } = useLocale();
-  const { values, view, perform, save, orderConversations } = useSidebar();
+  const { values, view, perform, save, orderConversations, paseo } = useSidebar();
+  const [creating, setCreating] = useState(false);
+  const [conversationsHovered, setConversationsHovered] = useState(false);
+  const [conversationsFocused, setConversationsFocused] = useState(false);
   const projects = useProjects({ orderBy: "displayName" });
+  const projectless = useWorkspaces({ where: (item) => item.project == null });
+  const projectlessKeys = useMemo(
+    () => new Set(projectless.map((workspace) => workspace.key)),
+    [projectless],
+  );
   const pinned = useAgents({
     where: (agent) => isMainConversation(agent) && values.pinnedAgents.includes(agent.ref.key),
     orderBy: orderConversations,
@@ -50,7 +58,9 @@ function ProjectList() {
   const unassigned = useAgents({
     where: (agent) =>
       isMainConversation(agent) &&
-      values.agentProjects[agent.ref.key] === "" &&
+      (values.agentProjects[agent.ref.key] === "" ||
+        (values.agentProjects[agent.ref.key] === undefined &&
+          projectlessKeys.has(agent.workspace.key))) &&
       !values.agentSections[agent.ref.key] &&
       !values.pinnedAgents.includes(agent.ref.key),
     orderBy: orderConversations,
@@ -66,6 +76,30 @@ function ProjectList() {
       !values.sections.some((section) => section.id === values.projectSections[project.key]),
   );
   const pinnedCollapsed = values.collapsed.includes("pinned");
+  const hostId =
+    view.active.workspace?.hostId ??
+    view.active.agent?.hostId ??
+    projectless[0]?.hostId ??
+    projects[0]?.hostId;
+  const newChat = () => {
+    if (!hostId || creating) return;
+    setCreating(true);
+    perform(async () => {
+      try {
+        const workspace = await paseo.workspaces.create({
+          source: { kind: "managed_directory" } as never,
+        });
+        view.navigation.openWorkspace({
+          kind: "workspace",
+          key: JSON.stringify([hostId, workspace.id]),
+          hostId,
+          id: workspace.id,
+        });
+      } finally {
+        setCreating(false);
+      }
+    });
+  };
   return (
     <ScrollView
       style={{ flex: 1 }}
@@ -105,9 +139,51 @@ function ProjectList() {
             : null}
         </View>
       ) : null}
+      <View
+        onPointerEnter={() => setConversationsHovered(true)}
+        onPointerLeave={() => setConversationsHovered(false)}
+        {...focusWithinProps(setConversationsFocused)}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          minHeight: 35,
+          paddingTop: 4,
+          paddingRight: 2,
+        }}
+      >
+        <Text
+          accessibilityRole="header"
+          style={{
+            paddingLeft: 8,
+            color: view.theme.colors.foregroundMuted,
+            fontSize: 14,
+            fontWeight: "500",
+          }}
+        >
+          {t("conversations")}
+        </Text>
+        <View
+          style={{
+            opacity:
+              conversationsHovered || conversationsFocused || view.layout.compact ? 1 : 0,
+            pointerEvents:
+              conversationsHovered || conversationsFocused || view.layout.compact
+                ? "auto"
+                : "none",
+          }}
+        >
+          <IconButton
+            icon="SquarePen"
+            label={t("newChat")}
+            onPress={newChat}
+            color={view.theme.colors.foregroundMuted}
+            disabled={creating || !hostId}
+          />
+        </View>
+      </View>
       {unassigned.length ? (
         <View style={{ marginBottom: 12 }}>
-          <Message theme={view.theme}>{t("conversations")}</Message>
           {unassigned.map((reference) => (
             <ConversationRow key={reference.key} reference={reference} indent={false} />
           ))}
@@ -225,7 +301,7 @@ function Project({ reference }: { reference: ProjectRef }) {
   } = useSidebar();
   const project = useProject(reference);
   const workspaces = useWorkspaces({
-    where: (item) => item.project.key === reference.key && !item.background && !item.parentAgent,
+    where: (item) => item.project?.key === reference.key && !item.background && !item.parentAgent,
   });
   const keys = useMemo(() => new Set(workspaces.map((workspace) => workspace.key)), [workspaces]);
   const agents = useAgents({
@@ -252,7 +328,7 @@ function Project({ reference }: { reference: ProjectRef }) {
   const [dragOver, setDragOver] = useState(false);
   const projects = useProjects({ orderBy: "displayName" });
   if (!project) return null;
-  const title = values.projectNames[reference.key] || project.displayName;
+  const title = values.projectNames[reference.key] || project?.displayName || reference.key;
   const collapsed = values.collapsed.includes(reference.key);
   const expanded = values.expanded.includes(reference.key);
   const pinned = values.pinnedProjects.includes(reference.key);
@@ -319,7 +395,7 @@ function Project({ reference }: { reference: ProjectRef }) {
         showDialog({
           title: t("editProject"),
           description: t("projectAlias"),
-          input: values.projectNames[reference.key] || project.displayName,
+          input: values.projectNames[reference.key] || project?.displayName || reference.key,
           submit: (input) =>
             save({ ...values, projectNames: setAlias(values.projectNames, reference.key, input) }),
         }),
